@@ -389,8 +389,8 @@ composer test:feature
 
 ## Requirements
 
-- PHP 8.1+
-- Laravel 10.0+
+- PHP 8.1+ (tested on 8.1, 8.2, 8.3)
+- Laravel 10.x, 11.x, or 12.x
 
 ## License
 
