@@ -1,12 +1,13 @@
 # Payment Gateways
 
-A Laravel package for integrating multiple payment gateways with a clean, extensible interface. Supports Paystack, Flutterwave, Monnify, Stripe, PayPal, Pesapal, Interswitch, and is easily extensible to add any payment gateway from any country.
+A Laravel package for integrating multiple payment gateways with a clean, extensible interface. Supports Paystack, Flutterwave, Monnify, Stripe.
 
 [![Tests](https://github.com/kodemeric/payment-gateways/workflows/Tests/badge.svg)](https://github.com/kodemeric/payment-gateways/actions)
 
 ## Features
 
-- 🚀 Support for multiple payment gateways (Paystack, Flutterwave, Monnify, Stripe, PayPal, Pesapal, Interswitch, PayFast)
+- 🚀 Support for multiple payment gateways (Paystack, Flutterwave, Monnify, Stripe, PayPal)
+- 🚀 Coming soon: Pesapal, Interswitch, PayFast
 - 🌍 Country-agnostic - add any payment gateway from any country
 - 🔌 Easy to extend with new gateways (programming to an interface)
 - 📊 Transaction tracking and logging
@@ -156,9 +157,6 @@ Webhook routes are automatically registered:
 - `/webhooks/monnify`
 - `/webhooks/stripe`
 - `/webhooks/paypal`
-- `/webhooks/pesapal`
-- `/webhooks/interswitch`
-- `/webhooks/payfast`
 
 Configure these URLs in your gateway dashboards.
 
@@ -393,7 +391,6 @@ The `WebhookPayload` automatically handles different webhook formats:
 - **Monnify:** `{ eventType: 'SUCCESSFUL_TRANSACTION', eventData: {...} }`
 - **Stripe:** `{ type: 'checkout.session.completed', data: { object: {...} } }`
 - **PayPal:** `{ event_type: 'PAYMENT.CAPTURE.COMPLETED', resource: {...} }`
-- And more...
 
 ### WebhookResponse
 

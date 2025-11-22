@@ -5,12 +5,16 @@
         "laravel",
         "payment",
         "gateway",
+        "paypal",
+        "stripe",
         "paystack",
         "flutterwave",
         "monnify",
         "multi-gateway",
         "payment-gateways",
-        "nigeria"
+        "nigeria",
+        "africa",
+        "europe"
     ],
     "homepage": "https://github.com/kodemeric/payment-gateways",
     "license": "MIT",
