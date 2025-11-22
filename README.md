@@ -2,7 +2,7 @@
 
 A Laravel package for integrating multiple payment gateways with a clean, extensible interface. Supports Paystack, Flutterwave, Monnify, Stripe, PayPal, Pesapal, Interswitch, and is easily extensible to add any payment gateway from any country.
 
-[![Tests](https://github.com/olotudammy/payment-gateways/workflows/Tests/badge.svg)](https://github.com/olotudammy/payment-gateways/actions)
+[![Tests](https://github.com/kodemeric/payment-gateways/workflows/Tests/badge.svg)](https://github.com/kodemeric/payment-gateways/actions)
 
 ## Features
 
@@ -17,7 +17,7 @@ A Laravel package for integrating multiple payment gateways with a clean, extens
 ## Installation
 
 ```bash
-composer require olotudammy/payment-gateways
+composer require kodemeric/payment-gateways
 ```
 
 ### Quick Install
@@ -221,103 +221,227 @@ $logs = TransactionLog::where('gateway', 'paystack')->get();
 
 ## DTOs (Data Transfer Objects)
 
-The package uses DTOs for type safety and better structure:
+The package uses DTOs for type safety and better structure. All DTOs have `fromArray()` and `toArray()` methods for easy conversion.
 
-- `InitiateTransactionRequest` - Request data for initiating transactions
-- `InitiateTransactionResponse` - Response from transaction initiation
-- `VerifyTransactionResponse` - Response from transaction verification
-- `WebhookPayload` - Webhook payload data
-- `WebhookResponse` - Webhook processing response
+### InitiateTransactionRequest
 
-All DTOs have `fromArray()` and `toArray()` methods for easy conversion.
+The request DTO used to initiate a payment transaction with any gateway.
 
-## Adding New Gateways
+**Properties:**
+- `amount` (float, required) - The payment amount in the base currency (e.g., 1000.00)
+- `email` (string, required) - Customer's email address
+- `reference` (string, optional) - Unique transaction reference. If not provided, the gateway will auto-generate one
+- `callbackUrl` (string, optional) - URL to redirect after payment completion. Defaults to config value
+- `redirectUrl` (string, optional) - Alternative redirect URL (used by some gateways)
+- `currency` (string, optional) - Currency code (ISO 4217). Defaults to 'NGN'
+- `customerName` (string, optional) - Customer's full name
+- `description` (string, optional) - Transaction description
+- `metadata` (array, optional) - Additional metadata to attach to the transaction (e.g., `['order_id' => 123]`)
+- `userId` (int, optional) - ID of the user making the transaction (for tracking purposes)
 
-The package is designed to be easily extensible. You can add payment gateways from any country by following these steps:
-
-1. Create a new gateway class extending `BaseGateway`:
+**Example:**
 
 ```php
-namespace SoftPayment\PaymentGateways\Gateways;
-
 use SoftPayment\PaymentGateways\Dtos\InitiateTransactionRequest;
-use SoftPayment\PaymentGateways\Dtos\InitiateTransactionResponse;
+
+// Using fromArray (recommended)
+$request = InitiateTransactionRequest::fromArray([
+    'amount' => 5000.00,
+    'email' => 'customer@example.com',
+    'currency' => 'NGN',
+    'customer_name' => 'John Doe',
+    'description' => 'Payment for Order #12345',
+    'reference' => 'ORDER_12345',
+    'callback_url' => route('payment.callback'),
+    'user_id' => auth()->id(),
+    'metadata' => [
+        'order_id' => 12345,
+        'product_id' => 789,
+    ],
+]);
+
+// Using constructor
+$request = new InitiateTransactionRequest(
+    amount: 5000.00,
+    email: 'customer@example.com',
+    currency: 'NGN',
+    customerName: 'John Doe',
+    description: 'Payment for Order #12345',
+    reference: 'ORDER_12345',
+    callbackUrl: route('payment.callback'),
+    userId: auth()->id(),
+    metadata: ['order_id' => 12345]
+);
+```
+
+### InitiateTransactionResponse
+
+The response DTO returned after initiating a payment transaction.
+
+**Properties:**
+- `success` (bool) - Whether the transaction initiation was successful
+- `paymentUrl` (string|null) - The payment URL to redirect the customer to (null on failure)
+- `reference` (string|null) - The transaction reference (gateway-generated or the one you provided)
+- `accessCode` (string|null) - Gateway-specific access code (e.g., used by Paystack)
+- `transactionReference` (string|null) - Gateway's internal transaction reference (may differ from reference)
+- `message` (string|null) - Error message (only present when `success` is false)
+- `gatewayResponse` (array) - Raw response data from the gateway API
+
+**Success Response Example:**
+
+```php
+$response = $gateway->initiateTransaction($request);
+
+if ($response->success) {
+    // Redirect customer to payment page
+    return redirect($response->paymentUrl);
+    
+    // Or get transaction details
+    $reference = $response->reference; // 'ref_abc123'
+    $accessCode = $response->accessCode; // 'ACC_xyz789' (if applicable)
+}
+```
+
+**Failure Response Example:**
+
+```php
+if (!$response->success) {
+    $errorMessage = $response->message; // 'Failed to initialize transaction'
+    $gatewayError = $response->gatewayResponse; // Raw gateway error details
+}
+```
+
+### VerifyTransactionResponse
+
+The response DTO returned when verifying a transaction status.
+
+**Properties:**
+- `success` (bool) - Whether the verification request was successful
+- `reference` (string|null) - The transaction reference that was verified
+- `status` (string|null) - Transaction status: 'success', 'pending', or 'failed'
+- `amount` (float|null) - The transaction amount that was paid
+- `currency` (string|null) - The currency code (ISO 4217)
+- `message` (string|null) - Error message (only present when `success` is false)
+- `gatewayResponse` (array) - Raw response data from the gateway API
+
+**Example:**
+
+```php
 use SoftPayment\PaymentGateways\Dtos\VerifyTransactionResponse;
+
+$response = $gateway->verifyTransaction('ref_abc123');
+
+if ($response->success) {
+    if ($response->status === 'success') {
+        // Transaction was successful
+        $amount = $response->amount; // 5000.00
+        $currency = $response->currency; // 'NGN'
+        
+        // Process successful payment
+        // ...
+    } elseif ($response->status === 'pending') {
+        // Payment is still pending
+    } else {
+        // Payment failed
+    }
+} else {
+    // Verification failed (network error, invalid reference, etc.)
+    $errorMessage = $response->message;
+}
+```
+
+### WebhookPayload
+
+The DTO that represents incoming webhook data from payment gateways. Automatically parsed from the raw request.
+
+**Properties:**
+- `data` (array) - The main webhook payload data (varies by gateway)
+- `event` (string|null) - Event type identifier (e.g., 'charge.success', 'charge.completed')
+- `eventType` (string|null) - Alternative event type field (used by some gateways like Monnify)
+
+**Methods:**
+- `getReference()` - Extracts the transaction reference from the payload, handling different gateway formats automatically
+
+**Example:**
+
+```php
+use SoftPayment\PaymentGateways\Dtos\WebhookPayload;
+
+// In your webhook handler
+public function handleWebhook(Request $request)
+{
+    // WebhookPayload automatically parses different gateway formats
+    $payload = WebhookPayload::fromArray($request->all());
+    
+    // Get the transaction reference (works across all gateways)
+    $reference = $payload->getReference();
+    
+    // Get event type
+    $event = $payload->event ?? $payload->eventType;
+    
+    // Get full payload data
+    $data = $payload->data;
+}
+```
+
+**Gateway-Specific Formats:**
+
+The `WebhookPayload` automatically handles different webhook formats:
+
+- **Paystack:** `{ event: 'charge.success', data: {...} }`
+- **Flutterwave:** `{ event: 'charge.completed', data: {...} }`
+- **Monnify:** `{ eventType: 'SUCCESSFUL_TRANSACTION', eventData: {...} }`
+- **Stripe:** `{ type: 'checkout.session.completed', data: { object: {...} } }`
+- **PayPal:** `{ event_type: 'PAYMENT.CAPTURE.COMPLETED', resource: {...} }`
+- And more...
+
+### WebhookResponse
+
+The response DTO returned after processing a webhook.
+
+**Properties:**
+- `success` (bool) - Whether the webhook was processed successfully
+- `event` (string|null) - The webhook event type that was processed
+- `reference` (string|null) - The transaction reference from the webhook
+- `status` (string|null) - The transaction status after processing ('success', 'pending', 'failed')
+- `message` (string|null) - Error message (only present when `success` is false)
+- `data` (array) - Additional data from the webhook processing
+
+**Example:**
+
+```php
 use SoftPayment\PaymentGateways\Dtos\WebhookPayload;
 use SoftPayment\PaymentGateways\Dtos\WebhookResponse;
 
-class NewGateway extends BaseGateway
+// In WebhookController (handled automatically by the package)
+$payload = WebhookPayload::fromArray($request->all());
+$response = $gateway->handleWebhook($payload);
+
+// Response is automatically returned as JSON
+// Success: 200 status with response data
+// Failure: 400 status with error message
+```
+
+**Success Response:**
+
+```json
 {
-    public function getName(): string
-    {
-        return 'newgateway';
-    }
-    
-    protected function getBaseUrl(): string
-    {
-        return 'https://api.newgateway.com';
-    }
-    
-    protected function getDefaultHeaders(): array
-    {
-        return [
-            'Authorization' => 'Bearer ' . $this->config['api_key'],
-        ];
-    }
-    
-    public function initiateTransaction(InitiateTransactionRequest $request): InitiateTransactionResponse
-    {
-        // Implement gateway-specific logic
-        // Return InitiateTransactionResponse::success() or ::failure()
-    }
-    
-    public function verifyTransaction(string $reference): VerifyTransactionResponse
-    {
-        // Implement gateway-specific logic
-        // Return VerifyTransactionResponse::success() or ::failure()
-    }
-    
-    public function handleWebhook(WebhookPayload $payload): WebhookResponse
-    {
-        // Implement gateway-specific logic
-        // Return WebhookResponse::success() or ::failure()
-    }
+    "success": true,
+    "event": "charge.success",
+    "reference": "ref_abc123",
+    "status": "success",
+    "data": {...}
 }
 ```
 
-2. Register it in `PaymentGatewayManager`:
+**Failure Response:**
 
-```php
-protected function createGateway(string $name): PaymentGatewayInterface
+```json
 {
-    return match ($name) {
-        'paystack' => new PaystackGateway($this->app),
-        'flutterwave' => new FlutterwaveGateway($this->app),
-        'monnify' => new MonnifyGateway($this->app),
-        'newgateway' => new NewGateway($this->app),
-        default => throw new InvalidArgumentException("Gateway [{$name}] is not supported."),
-    };
+    "success": false,
+    "message": "Unhandled webhook event",
+    "event": "unknown.event"
 }
-```
-
-3. Add configuration in `config/payment-gateways.php`:
-
-```php
-'gateways' => [
-    // ... existing gateways
-    'newgateway' => [
-        'test_mode' => env('NEWGATEWAY_TEST_MODE', true),
-        'api_key' => env('NEWGATEWAY_API_KEY', ''),
-        'secret_key' => env('NEWGATEWAY_SECRET_KEY', ''),
-    ],
-],
-```
-
-4. (Optional) Add webhook route in `routes/webhooks.php`:
-
-```php
-Route::post('/webhooks/newgateway', [WebhookController::class, 'newgateway'])
-    ->name('payment.webhooks.newgateway');
 ```
 
 ## Artisan Commands

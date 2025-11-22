@@ -1,5 +1,5 @@
 {
-    "name": "olotudammy/payment-gateways",
+    "name": "kodemeric/payment-gateways",
     "description": "A Laravel package for integrating multiple payment gateways (Paystack, Flutterwave, Monnify, and more)",
     "keywords": [
         "laravel",
@@ -12,7 +12,7 @@
         "payment-gateways",
         "nigeria"
     ],
-    "homepage": "https://github.com/olotudammy/payment-gateways",
+    "homepage": "https://github.com/kodemeric/payment-gateways",
     "license": "MIT",
     "authors": [
         {
@@ -21,8 +21,8 @@
         }
     ],
     "support": {
-        "issues": "https://github.com/olotudammy/payment-gateways/issues",
-        "source": "https://github.com/olotudammy/payment-gateways"
+        "issues": "https://github.com/kodemeric/payment-gateways/issues",
+        "source": "https://github.com/kodemeric/payment-gateways"
     },
     "require": {
         "php": "^8.1|^8.2|^8.3",

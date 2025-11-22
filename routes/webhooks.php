@@ -18,12 +18,3 @@ Route::post('/webhooks/stripe', [WebhookController::class, 'stripe'])
 Route::post('/webhooks/paypal', [WebhookController::class, 'paypal'])
     ->name('payment.webhooks.paypal');
 
-Route::post('/webhooks/pesapal', [WebhookController::class, 'pesapal'])
-    ->name('payment.webhooks.pesapal');
-
-Route::post('/webhooks/interswitch', [WebhookController::class, 'interswitch'])
-    ->name('payment.webhooks.interswitch');
-
-Route::post('/webhooks/payfast', [WebhookController::class, 'payfast'])
-    ->name('payment.webhooks.payfast');
-

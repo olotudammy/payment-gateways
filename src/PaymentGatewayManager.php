@@ -4,12 +4,9 @@ namespace SoftPayment\PaymentGateways;
 
 use SoftPayment\PaymentGateways\Contracts\PaymentGatewayInterface;
 use SoftPayment\PaymentGateways\Gateways\FlutterwaveGateway;
-use SoftPayment\PaymentGateways\Gateways\InterswitchGateway;
 use SoftPayment\PaymentGateways\Gateways\MonnifyGateway;
-use SoftPayment\PaymentGateways\Gateways\PayFastGateway;
 use SoftPayment\PaymentGateways\Gateways\PaypalGateway;
 use SoftPayment\PaymentGateways\Gateways\PaystackGateway;
-use SoftPayment\PaymentGateways\Gateways\PesapalGateway;
 use SoftPayment\PaymentGateways\Gateways\StripeGateway;
 use InvalidArgumentException;
 
@@ -55,9 +52,6 @@ class PaymentGatewayManager
             'monnify' => new MonnifyGateway($this->app),
             'stripe' => new StripeGateway($this->app),
             'paypal' => new PaypalGateway($this->app),
-            'pesapal' => new PesapalGateway($this->app),
-            'interswitch' => new InterswitchGateway($this->app),
-            'payfast' => new PayFastGateway($this->app),
             default => throw new InvalidArgumentException("Gateway [{$name}] is not supported."),
         };
     }

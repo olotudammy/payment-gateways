@@ -57,30 +57,6 @@ class PaymentGatewayManagerTest extends TestCase
         $this->assertEquals('paypal', $gateway->getName());
     }
 
-    public function test_can_get_pesapal_gateway(): void
-    {
-        $gateway = $this->manager->gateway('pesapal');
-
-        $this->assertInstanceOf(PaymentGatewayInterface::class, $gateway);
-        $this->assertEquals('pesapal', $gateway->getName());
-    }
-
-    public function test_can_get_interswitch_gateway(): void
-    {
-        $gateway = $this->manager->gateway('interswitch');
-
-        $this->assertInstanceOf(PaymentGatewayInterface::class, $gateway);
-        $this->assertEquals('interswitch', $gateway->getName());
-    }
-
-    public function test_can_get_payfast_gateway(): void
-    {
-        $gateway = $this->manager->gateway('payfast');
-
-        $this->assertInstanceOf(PaymentGatewayInterface::class, $gateway);
-        $this->assertEquals('payfast', $gateway->getName());
-    }
-
     public function test_throws_exception_for_unsupported_gateway(): void
     {
         $this->expectException(InvalidArgumentException::class);

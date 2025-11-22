@@ -61,32 +61,5 @@ class WebhookController extends Controller
 
         return response()->json($result->toArray(), $result->success ? 200 : 400);
     }
-
-    public function pesapal(Request $request): JsonResponse
-    {
-        $gateway = $this->paymentManager->gateway('pesapal');
-        $payload = WebhookPayload::fromArray($request->all());
-        $result = $gateway->handleWebhook($payload);
-
-        return response()->json($result->toArray(), $result->success ? 200 : 400);
-    }
-
-    public function interswitch(Request $request): JsonResponse
-    {
-        $gateway = $this->paymentManager->gateway('interswitch');
-        $payload = WebhookPayload::fromArray($request->all());
-        $result = $gateway->handleWebhook($payload);
-
-        return response()->json($result->toArray(), $result->success ? 200 : 400);
-    }
-
-    public function payfast(Request $request): JsonResponse
-    {
-        $gateway = $this->paymentManager->gateway('payfast');
-        $payload = WebhookPayload::fromArray($request->all());
-        $result = $gateway->handleWebhook($payload);
-
-        return response()->json($result->toArray(), $result->success ? 200 : 400);
-    }
 }
 
